@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Weihnachts-Memory</title>
+  <style>
+    :root {
+      --bg1:#0b1220; --bg2:#020617; --panel:rgba(255,255,255,.08);
+      --border:rgba(255,255,255,.14); --txt:#eaf0ff; --muted:#a9b7e6;
+      --gold:#facc15; --good:#7CFFB2; --bad:#ff7c7c;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; color:var(--txt);
+      min-height:100dvh; display:flex; justify-content:center;
+      background:
+        radial-gradient(900px 500px at 20% 0%, #13234f 0%, var(--bg2) 55%),
+        radial-gradient(700px 450px at 90% 10%, #2b1b4f 0%, var(--bg2) 60%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      overflow-x:hidden;
+    }
+    /* simple snow */
+    body::before, body::after{
+      content:""; position:fixed; inset:-200px; pointer-events:none; opacity:.55;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,.9) 40%, transparent 42%),
+        radial-gradient(1.5px 1.5px at 120px 80px, rgba(255,255,255,.8) 40%, transparent 42%),
+        radial-gradient(2px 2px at 220px 140px, rgba(255,255,255,.85) 40%, transparent 42%),
+        radial-gradient(1.5px 1.5px at 60px 180px, rgba(255,255,255,.75) 40%, transparent 42%),
+        radial-gradient(2px 2px at 180px 210px, rgba(255,255,255,.8) 40%, transparent 42%);
+      background-size: 260px 260px;
+      animation: snow 18s linear infinite;
+      filter: drop-shadow(0 0 2px rgba(255,255,255,.15));
+    }
+    body::after{
+      opacity:.35; animation-duration: 28s; background-size: 320px 320px;
+      transform: translateY(-120px);
+    }
+    @keyframes snow {
+      from { transform: translateY(-120px); }
+      to   { transform: translateY(120px); }
+    }
+
+    .wrap{width:min(980px,100%); padding:16px; padding-bottom:calc(16px + env(safe-area-inset-bottom));}
+
+    /* Start screen */
+    #startScreen{
+      position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      text-align:center; gap:14px; padding:24px; z-index:50;
+      background:
+        radial-gradient(900px 500px at 20% 0%, #13234f 0%, var(--bg2) 55%),
+        radial-gradient(700px 450px at 90% 10%, #2b1b4f 0%, var(--bg2) 60%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+    }
+    #startScreen h1{margin:0; font-size:44px; letter-spacing:.5px; text-shadow:0 10px 30px rgba(0,0,0,.5);}
+    #startScreen p{margin:0; color:var(--muted); max-width:46ch;}
+    #startScreen button{
+      appearance:none; border:none; cursor:pointer;
+      background: linear-gradient(180deg, #ffe796, var(--gold));
+      color:#1b233a; font-weight:800;
+      padding:14px 22px; border-radius:16px; font-size:18px;
+      box-shadow:0 10px 30px rgba(250,204,21,.18);
+    }
+    #startScreen button:active{transform:translateY(1px)}
+
+    header{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px;}
+    .panel{
+      width:100%;
+      background:var(--panel); border:1px solid var(--border); border-radius:16px;
+      padding:10px 12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;
+    }
+    .left{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
+    .pill{
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+      border-radius:999px; padding:8px 12px; font-size:13px; user-select:none; display:flex; gap:8px; align-items:center;
+    }
+    .dot{width:10px; height:10px; border-radius:99px; background:var(--muted); box-shadow:0 0 0 3px rgba(255,255,255,.05);}
+    .pill.active{border-color: rgba(250,204,21,.6);}
+    .pill.active .dot{background:var(--gold);}
+    select, button{
+      appearance:none; border:1px solid rgba(255,255,255,.18);
+      background:rgba(255,255,255,.07); color:var(--txt);
+      border-radius:14px; padding:10px 12px; font-weight:700;
+    }
+    button{cursor:pointer;}
+    button:active{transform:translateY(1px)}
+    .msg{color:var(--muted); font-size:13px; min-height:18px;}
+    .msg.good{color:var(--good)} .msg.bad{color:var(--bad)}
+
+    .board{background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.10); border-radius:18px; padding:12px;}
+    #game{display:grid; gap:12px; padding:4px; touch-action:manipulation;}
+
+    .card{aspect-ratio:3/4; perspective:900px; -webkit-tap-highlight-color:transparent;}
+    .inner{position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .38s ease;}
+    .card.flipped .inner{transform:rotateY(180deg);}
+    .face{position:absolute; inset:0; border-radius:16px; overflow:hidden; backface-visibility:hidden;
+           border:1px solid rgba(255,255,255,.14);}
+    .back{
+      display:flex; align-items:center; justify-content:center; padding:10px;
+      background:
+        radial-gradient(160px 120px at 30% 25%, rgba(250,204,21,.18), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+    }
+    .back span{font-weight:900; text-transform:none; letter-spacing:.8px; font-size:12px;}
+    .front{transform:rotateY(180deg); background:#000;}
+    .front img{width:100%; height:100%; object-fit:cover; display:block;}
+    .card.matched{opacity:.55;}
+
+    .footer{margin-top:10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:12px;}
+  </style>
+</head>
+<body>
+  <div id="startScreen">
+    <h1>🎄 Frohe Weihnachten 🎄</h1>
+    <p>Tippe auf „Spielen“, wähle 10/12/16 Paare und finde die Bildpaare.</p>
+    <button id="startBtn">Spielen</button>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <div style="width:100%">
+        <div class="panel">
+          <div class="left">
+            <div id="p1pill" class="pill active"><span class="dot"></span>Spieler 1: <b id="p1">0</b></div>
+            <div id="p2pill" class="pill"><span class="dot"></span>Spieler 2: <b id="p2">0</b></div>
+
+            <div class="pill" style="gap:10px">
+              Paare
+              <select id="pairs">
+                <option value="8">8</option>
+                <option value="10" selected>10</option>
+                <option value="12">12</option>
+              </select>
+            </div>
+
+            <button id="newBtn">Neu mischen</button>
+          </div>
+
+          <div id="msg" class="msg"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="board">
+      <div id="game"></div>
+      <div class="footer">
+        <div>Treffer: +1 Punkt & nochmal dran • Fehlversuch: Spielerwechsel</div>
+        <div id="status"></div>
+      </div>
+    </main>
+  </div>
+
+<script>
+  const ALL_IMAGES = [
+    'bilder/01.png',
+    'bilder/02.png',
+    'bilder/03.png',
+    'bilder/04.png',
+    'bilder/05.png',
+    'bilder/06.png',
+    'bilder/07.png',
+    'bilder/08.png',
+    'bilder/09.png',
+    'bilder/10.png',
+    'bilder/11.png',
+    'bilder/12.png',
+    'bilder/13.png',
+    'bilder/14.png',
+    'bilder/15.png',
+    'bilder/16.png',
+    'bilder/17.png',
+    'bilder/18.png',
+    'bilder/19.png',
+    'bilder/20.png',
+    'bilder/21.png',
+    'bilder/22.png',
+    'bilder/23.png',
+    'bilder/24.png'
+  ];
+  const MAX_PAIRS = ALL_IMAGES.length;
+
+  const startScreen = document.getElementById('startScreen');
+  const startBtn = document.getElementById('startBtn');
+  const newBtn = document.getElementById('newBtn');
+  const pairsSel = document.getElementById('pairs');
+  const game = document.getElementById('game');
+  const msg = document.getElementById('msg');
+  const statusEl = document.getElementById('status');
+
+  const p1pill = document.getElementById('p1pill');
+  const p2pill = document.getElementById('p2pill');
+  const p1 = document.getElementById('p1');
+  const p2 = document.getElementById('p2');
+
+  // Falls jemand 12/16 auswählt, aber nur 10 Bilder vorhanden sind -> automatisch begrenzen
+  function sanitizePairs() {
+    const wanted = Number(pairsSel.value);
+    if (wanted > MAX_PAIRS) {
+      pairsSel.value = String(MAX_PAIRS);
+      msg.textContent = `Hinweis: Es sind nur ${MAX_PAIRS} Bildpaare verfügbar. Ich nutze ${MAX_PAIRS}.`;
+    } else {
+      msg.textContent = '';
+    }
+    return Number(pairsSel.value);
+  }
+
+  function shuffle(a) {
+    for (let i=a.length-1;i>0;i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+  }
+
+  let first=null, second=null, lock=false;
+  let player=0, scores=[0,0], matches=0, totalPairs=MAX_PAIRS;
+
+  function setTurnUI(){
+    p1pill.classList.toggle('active', player===0);
+    p2pill.classList.toggle('active', player===1);
+  }
+  function setScores(){
+    p1.textContent = scores[0];
+    p2.textContent = scores[1];
+    statusEl.textContent = `Gefunden: ${matches} / ${totalPairs}`;
+  }
+
+  function setGridColumns(nCards){
+    // angenehmes Grid auf Handy/iPad
+    const cols =
+      nCards <= 20 ? 4 :
+      nCards <= 24 ? 4 :
+      5;
+    game.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  }
+
+  function buildGame(){
+    totalPairs = sanitizePairs();
+    // Zufällige Auswahl aus allen verfügbaren Bildern, damit bei 8/10/12
+    // wirklich neue Karten erscheinen (nicht nur die ersten N Bilder).
+    const pool = ALL_IMAGES.slice();
+    shuffle(pool);
+    const chosen = pool.slice(0, totalPairs);
+    const deck = shuffle([...chosen, ...chosen].map((src, idx)=>({id: idx, src})));
+
+    game.innerHTML = '';
+    setGridColumns(deck.length);
+
+    deck.forEach(cardObj => {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.dataset.src = cardObj.src;
+      el.innerHTML = `
+        <div class="inner">
+          <div class="face back"><span>Frohe Weihnachten</span></div>
+          <div class="face front"><img src="${cardObj.src}" alt="Memory Bild"></div>
+        </div>
+      `;
+      el.addEventListener('click', ()=>onFlip(el));
+      game.appendChild(el);
+    });
+
+    // reset state
+    first = second = null;
+    lock = false;
+    player = 0;
+    scores = [0,0];
+    matches = 0;
+    setTurnUI();
+    setScores();
+  }
+
+  function onFlip(card){
+    if (lock) return;
+    if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+    card.classList.add('flipped');
+
+    if (!first) {
+      first = card;
+      return;
+    }
+    second = card;
+    lock = true;
+
+    const isMatch = first.dataset.src === second.dataset.src;
+    if (isMatch) {
+      scores[player]++;
+      matches++;
+      msg.className = 'msg good';
+      msg.textContent = 'Treffer! Du bist nochmal dran.';
+
+      setTimeout(()=>{
+        first.classList.add('matched');
+        second.classList.add('matched');
+        first = second = null;
+        lock = false;
+        setScores();
+
+        if (matches === totalPairs) {
+          const winner =
+            scores[0] === scores[1] ? 'Unentschieden' :
+            scores[0] > scores[1] ? 'Spieler 1 gewinnt!' : 'Spieler 2 gewinnt!';
+          msg.className = 'msg good';
+          msg.textContent = `Fertig! ${winner}`;
+        }
+      }, 300);
+    } else {
+      msg.className = 'msg bad';
+      msg.textContent = 'Leider falsch – Spielerwechsel.';
+
+      setTimeout(()=>{
+        first.classList.remove('flipped');
+        second.classList.remove('flipped');
+        first = second = null;
+        lock = false;
+
+        player = 1 - player;
+        setTurnUI();
+        setScores();
+      }, 850);
+    }
+  }
+
+  startBtn.addEventListener('click', ()=>{
+    startScreen.style.display = 'none';
+    buildGame();
+  });
+
+  newBtn.addEventListener('click', ()=>buildGame());
+  pairsSel.addEventListener('change', ()=>buildGame());
+</script>
+</body>
+</html>
